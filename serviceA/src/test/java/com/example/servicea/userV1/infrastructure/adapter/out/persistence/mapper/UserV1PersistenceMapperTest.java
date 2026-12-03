@@ -1,6 +1,7 @@
 package com.example.servicea.userV1.infrastructure.adapter.out.persistence.mapper;
 
 import com.example.servicea.shared.util.UUIDv7Generator;
+import com.example.servicea.auth.domain.Role;
 
 import com.example.servicea.userV1.domain.UserV1;
 import com.example.servicea.userV1.infrastructure.adapter.out.persistence.entity.UserV1JpaEntity;
@@ -16,13 +17,16 @@ class UserV1PersistenceMapperTest {
 
     @Test
     void mapsEveryFieldInBothDirections() {
-        UserV1 source = new UserV1(UUIDv7Generator.randomUUID(), "alice", "Alice", Instant.now(), Instant.now());
+        UserV1 source = new UserV1(UUIDv7Generator.randomUUID(), "alice", "Alice", Role.USER,
+                "{noop}dummy-password", Instant.now(), Instant.now());
         UserV1JpaEntity entity = mapper.toEntity(source);
-        assertEquals(source.id(), entity.getId());
-        assertEquals(source.username(), entity.getUsername());
-        assertEquals(source.name(), entity.getName());
-        assertEquals(source.createdAt(), entity.getCreatedAt());
-        assertEquals(source.updatedAt(), entity.getUpdatedAt());
+        assertEquals(source.getId(), entity.getId());
+        assertEquals(source.getUsername(), entity.getUsername());
+        assertEquals(source.getName(), entity.getName());
+        assertEquals(source.getRole(), entity.getRole());
+        assertEquals(source.getPassword(), entity.getPassword());
+        assertEquals(source.getCreatedAt(), entity.getCreatedAt());
+        assertEquals(source.getUpdatedAt(), entity.getUpdatedAt());
         assertEquals(source, mapper.toDomain(entity));
     }
 

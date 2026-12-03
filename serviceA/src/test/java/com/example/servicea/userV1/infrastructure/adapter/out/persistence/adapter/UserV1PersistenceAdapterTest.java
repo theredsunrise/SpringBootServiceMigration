@@ -2,6 +2,7 @@ package com.example.servicea.userV1.infrastructure.adapter.out.persistence.adapt
 
 import com.example.servicea.shared.exception.UserV1ConflictException;
 import com.example.servicea.shared.util.UUIDv7Generator;
+import com.example.servicea.auth.domain.Role;
 import com.example.servicea.support.PostgresTestConfiguration;
 import com.example.servicea.userV1.domain.UserV1;
 import com.example.servicea.userV1.infrastructure.adapter.out.persistence.entity.UserV1JpaEntity;
@@ -38,14 +39,14 @@ class UserV1PersistenceAdapterTest {
         UserV1 user = user("adapter-" + uniqueSuffix(), "Alice");
 
         assertThat(adapter.save(user)).isEqualTo(user);
-        assertThat(adapter.findById(user.id())).contains(user);
+        assertThat(adapter.findById(user.getId())).contains(user);
         assertThat(adapter.findAll(PageRequest.of(0, 100)).items()).contains(user);
-        assertThat(adapter.existsByUsername(user.username())).isTrue();
+        assertThat(adapter.existsByUsername(user.getUsername())).isTrue();
 
         adapter.delete(user);
 
-        assertThat(adapter.findById(user.id())).isEmpty();
-        assertThat(adapter.existsByUsername(user.username())).isFalse();
+        assertThat(adapter.findById(user.getId())).isEmpty();
+        assertThat(adapter.existsByUsername(user.getUsername())).isFalse();
     }
 
     @Test
@@ -60,10 +61,10 @@ class UserV1PersistenceAdapterTest {
     @Test
     void allowsUpdatingUserWithoutChangingItsUsername() {
         UserV1 existing = adapter.save(user("same-username-" + uniqueSuffix().substring(0, 20), "Before"));
-        UserV1 updated = existing.change(existing.username(), "After");
+        UserV1 updated = existing.change(existing.getUsername(), "After");
 
         assertThat(adapter.save(updated)).isEqualTo(updated);
-        assertThat(adapter.findById(existing.id())).contains(updated);
+        assertThat(adapter.findById(existing.getId())).contains(updated);
     }
 
     @Test
@@ -72,12 +73,12 @@ class UserV1PersistenceAdapterTest {
         SpringDataUserV1Repository repository = mock(SpringDataUserV1Repository.class);
         UserV1PersistenceMapper mapper = mock(UserV1PersistenceMapper.class);
         UserV1JpaEntity entity = new UserV1JpaEntity();
-        entity.setId(user.id());
-        entity.setUsername(user.username());
+        entity.setId(user.getId());
+        entity.setUsername(user.getUsername());
         OptimisticLockingFailureException staleFailure = new OptimisticLockingFailureException(
                 "optimistic lock failed", new StaleStateException("stale row"));
 
-        when(repository.findById(user.id())).thenReturn(Optional.empty());
+        when(repository.findById(user.getId())).thenReturn(Optional.empty());
         when(mapper.toEntity(user)).thenReturn(entity);
         when(repository.saveAndFlush(entity)).thenThrow(staleFailure);
 
@@ -92,8 +93,8 @@ class UserV1PersistenceAdapterTest {
         SpringDataUserV1Repository repository = mock(SpringDataUserV1Repository.class);
         UserV1PersistenceMapper mapper = mock(UserV1PersistenceMapper.class);
         UserV1JpaEntity entity = new UserV1JpaEntity();
-        entity.setId(user.id());
-        entity.setUsername(user.username());
+        entity.setId(user.getId());
+        entity.setUsername(user.getUsername());
         OptimisticLockingFailureException optimisticFailure = new OptimisticLockingFailureException(
                 "version changed");
 
@@ -107,7 +108,8 @@ class UserV1PersistenceAdapterTest {
 
     private UserV1 user(String username, String name) {
         Instant now = Instant.parse("2026-01-01T00:00:00Z");
-        return new UserV1(UUIDv7Generator.randomUUID(), username, name, now, now);
+        return new UserV1(UUIDv7Generator.randomUUID(), username, name, Role.USER,
+                "{noop}dummy-password", now, now);
     }
 
     private String uniqueSuffix() {

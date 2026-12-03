@@ -6,8 +6,13 @@ import com.example.servicea.shared.infrastructure.adapter.in.web.model.PageWrapp
 import com.example.servicea.shared.infrastructure.adapter.in.web.exception.GlobalExceptionHandler;
 import com.example.servicea.shared.util.UUIDv7Generator;
 import com.example.servicea.support.CacheTestConfiguration;
+import com.example.servicea.auth.application.model.AuthenticatedUser;
+import com.example.servicea.auth.application.model.IssuedTokens;
+import com.example.servicea.auth.application.port.in.AuthenticationUseCases;
+import com.example.servicea.auth.domain.Role;
 import com.example.servicea.userV1.application.command.UserV1PatchCommand;
-import com.example.servicea.userV1.application.command.UserV1WriteCommand;
+import com.example.servicea.userV1.application.command.UserV1RegisterCommand;
+import com.example.servicea.userV1.application.command.UserV1UpdateCommand;
 import com.example.servicea.userV1.application.port.in.UserV1UseCases;
 import com.example.servicea.userV1.domain.UserV1;
 import com.example.servicea.userV1.infrastructure.adapter.in.web.mapper.UserV1RestMapperImpl;
@@ -37,6 +42,8 @@ class UserV1ControllerTest {
     MockMvc mvc;
     @MockitoBean
     UserV1UseCases useCases;
+    @MockitoBean
+    AuthenticationUseCases authenticationUseCases;
     private UUID id;
     private UserV1 user;
 
@@ -48,21 +55,24 @@ class UserV1ControllerTest {
 
     @Test
     void createsUserAndReturnsAbsoluteLocation() throws Exception {
-        when(useCases.create(new UserV1WriteCommand("alice", "Alice"))).thenReturn(user);
+        when(authenticationUseCases.register(registerCommand("alice", "Alice")))
+                .thenReturn(new AuthenticatedUser(user, new IssuedTokens("access-token", "refresh-token")));
 
         mvc.perform(post("/api/v1/users").contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"username\":\"alice\",\"name\":\"Alice\"}"))
+                        .content(registerJson("alice", "Alice")))
                 .andExpect(status().isCreated())
                 .andExpect(header().string("Location", "http://localhost/api/v1/users/" + id))
-                .andExpect(jsonPath("$.id").value(id.toString()))
-                .andExpect(jsonPath("$.username").value("alice"))
-                .andExpect(jsonPath("$.name").value("Alice"));
+                .andExpect(jsonPath("$.user.id").value(id.toString()))
+                .andExpect(jsonPath("$.user.username").value("alice"))
+                .andExpect(jsonPath("$.user.name").value("Alice"))
+                .andExpect(jsonPath("$.tokens.accessToken").value("access-token"))
+                .andExpect(jsonPath("$.tokens.refreshToken").value("refresh-token"));
     }
 
     @Test
     void rejectsInvalidCreateRequestWithProblemDetails() throws Exception {
         mvc.perform(post("/api/v1/users").contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"username\":\"\",\"name\":\"Alice\"}"))
+                        .content("{\"username\":\"\",\"name\":\"Alice\",\"role\":\"USER\",\"password\":\"dummy-password\"}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.status").value(400))
@@ -72,11 +82,11 @@ class UserV1ControllerTest {
 
     @Test
     void returnsConflictProblemDetailsForDuplicateUsername() throws Exception {
-        when(useCases.create(new UserV1WriteCommand("alice", "Alice")))
+        when(authenticationUseCases.register(registerCommand("alice", "Alice")))
                 .thenThrow(new UsernameConflictException("alice"));
 
         mvc.perform(post("/api/v1/users").contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"username\":\"alice\",\"name\":\"Alice\"}"))
+                        .content(registerJson("alice", "Alice")))
                 .andExpect(status().isConflict())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.status").value(409));
@@ -84,7 +94,7 @@ class UserV1ControllerTest {
 
     @Test
     void returnsNotFoundWhenUserWasDeletedDuringUpdateOrPatch() throws Exception {
-        when(useCases.update(eq(id), eq(new UserV1WriteCommand("alice", "Updated"))))
+        when(useCases.update(eq(id), eq(new UserV1UpdateCommand("alice", "Updated"))))
                 .thenThrow(new UserV1NotFoundException(id));
         when(useCases.patch(eq(id), eq(new UserV1PatchCommand(null, "Updated"))))
                 .thenThrow(new UserV1NotFoundException(id));
@@ -104,7 +114,7 @@ class UserV1ControllerTest {
 
     @Test
     void returnsConflictForOptimisticLockFailureWithoutStaleStateCause() throws Exception {
-        when(useCases.update(eq(id), eq(new UserV1WriteCommand("alice", "Updated"))))
+        when(useCases.update(eq(id), eq(new UserV1UpdateCommand("alice", "Updated"))))
                 .thenThrow(new OptimisticLockingFailureException("Concurrent version change"));
 
         mvc.perform(put("/api/v1/users/" + id).contentType(MediaType.APPLICATION_JSON)
@@ -150,7 +160,7 @@ class UserV1ControllerTest {
     @Test
     void replacesUserFields() throws Exception {
         UserV1 updated = user(id, "alice-new", "Alicia");
-        when(useCases.update(eq(id), eq(new UserV1WriteCommand("alice-new", "Alicia"))))
+        when(useCases.update(eq(id), eq(new UserV1UpdateCommand("alice-new", "Alicia"))))
                 .thenReturn(updated);
 
         mvc.perform(put("/api/v1/users/" + id).contentType(MediaType.APPLICATION_JSON)
@@ -260,6 +270,15 @@ class UserV1ControllerTest {
 
     private UserV1 user(UUID userId, String username, String name) {
         Instant timestamp = Instant.parse("2026-01-01T00:00:00Z");
-        return new UserV1(userId, username, name, timestamp, timestamp);
+        return new UserV1(userId, username, name, Role.USER, "{noop}dummy-password", timestamp, timestamp);
+    }
+
+    private UserV1RegisterCommand registerCommand(String username, String name) {
+        return new UserV1RegisterCommand(username, name, Role.USER, "dummy-password");
+    }
+
+    private String registerJson(String username, String name) {
+        return "{\"username\":\"" + username + "\",\"name\":\"" + name
+                + "\",\"role\":\"USER\",\"password\":\"dummy-password\"}";
     }
 }
