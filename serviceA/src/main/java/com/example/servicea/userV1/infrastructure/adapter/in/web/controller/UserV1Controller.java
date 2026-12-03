@@ -33,9 +33,9 @@ public class UserV1Controller {
     private final UserV1RestMapper mapper;
 
     @PostMapping
-    @Operation(summary = "Create a user.")
+    @Operation(summary = "Register a user.")
     @SecurityRequirements
-    public ResponseEntity<UserV1AuthResponse> create(@Valid @RequestBody UserV1RegisterRequest request) {
+    public ResponseEntity<UserV1AuthResponse> register(@Valid @RequestBody UserV1RegisterRequest request) {
         var authenticatedUser = authService.register(mapper.toCommand(request));
         URI location = ServletUriComponentsBuilder
                 .fromCurrentRequest().path("/{id}").buildAndExpand(authenticatedUser.user().getId()).toUri();

@@ -72,7 +72,14 @@ class UserV1ControllerTest {
     @Test
     void rejectsInvalidCreateRequestWithProblemDetails() throws Exception {
         mvc.perform(post("/api/v1/users").contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"username\":\"\",\"name\":\"Alice\",\"role\":\"USER\",\"password\":\"dummy-password\"}"))
+                        .content("""
+                                {
+                                  "username": "",
+                                  "name": "Alice",
+                                  "role": "USER",
+                                  "password": "dummy-password"
+                                }
+                                """))
                 .andExpect(status().isBadRequest())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.status").value(400))
@@ -100,13 +107,23 @@ class UserV1ControllerTest {
                 .thenThrow(new UserV1NotFoundException(id));
 
         mvc.perform(put("/api/v1/users/" + id).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"username\":\"alice\",\"name\":\"Updated\"}"))
+                        .content("""
+                                {
+                                  "username": "alice",
+                                  "name": "Updated"
+                                }
+                                """))
                 .andExpect(status().isNotFound())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.status").value(404));
 
         mvc.perform(patch("/api/v1/users/" + id).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"username\":null,\"name\":\"Updated\"}"))
+                        .content("""
+                                {
+                                  "username": null,
+                                  "name": "Updated"
+                                }
+                                """))
                 .andExpect(status().isNotFound())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.status").value(404));
@@ -118,7 +135,12 @@ class UserV1ControllerTest {
                 .thenThrow(new OptimisticLockingFailureException("Concurrent version change"));
 
         mvc.perform(put("/api/v1/users/" + id).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"username\":\"alice\",\"name\":\"Updated\"}"))
+                        .content("""
+                                {
+                                  "username": "alice",
+                                  "name": "Updated"
+                                }
+                                """))
                 .andExpect(status().isConflict())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.status").value(409));
@@ -164,7 +186,12 @@ class UserV1ControllerTest {
                 .thenReturn(updated);
 
         mvc.perform(put("/api/v1/users/" + id).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"username\":\"alice-new\",\"name\":\"Alicia\"}"))
+                        .content("""
+                                {
+                                  "username": "alice-new",
+                                  "name": "Alicia"
+                                }
+                                """))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.username").value("alice-new"))
                 .andExpect(jsonPath("$.name").value("Alicia"));
@@ -173,7 +200,12 @@ class UserV1ControllerTest {
     @Test
     void rejectsInvalidPutRequestBeforeCallingUseCase() throws Exception {
         mvc.perform(put("/api/v1/users/" + id).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"username\":\"" + "x".repeat(41) + "\",\"name\":\"Alicia\"}"))
+                        .content("""
+                                {
+                                  "username": "%s",
+                                  "name": "Alicia"
+                                }
+                                """.formatted("x".repeat(41))))
                 .andExpect(status().isBadRequest())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.status").value(400));
@@ -188,7 +220,12 @@ class UserV1ControllerTest {
                 .thenReturn(patched);
 
         mvc.perform(patch("/api/v1/users/" + id).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"username\":null,\"name\":\"Alicia\"}"))
+                        .content("""
+                                {
+                                  "username": null,
+                                  "name": "Alicia"
+                                }
+                                """))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.username").value("alice"))
                 .andExpect(jsonPath("$.name").value("Alicia"));
@@ -203,7 +240,12 @@ class UserV1ControllerTest {
                 .thenReturn(patched);
 
         mvc.perform(patch("/api/v1/users/" + id).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"username\":\"alice-new\",\"name\":null}"))
+                        .content("""
+                                {
+                                  "username": "alice-new",
+                                  "name": null
+                                }
+                                """))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.username").value("alice-new"))
                 .andExpect(jsonPath("$.name").value("Alice"));
@@ -216,7 +258,12 @@ class UserV1ControllerTest {
         when(useCases.patch(eq(id), eq(new UserV1PatchCommand(null, null)))).thenReturn(user);
 
         mvc.perform(patch("/api/v1/users/" + id).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"username\":null,\"name\":null}"))
+                        .content("""
+                                {
+                                  "username": null,
+                                  "name": null
+                                }
+                                """))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.username").value("alice"))
                 .andExpect(jsonPath("$.name").value("Alice"));
@@ -231,7 +278,12 @@ class UserV1ControllerTest {
                 .thenReturn(patched);
 
         mvc.perform(patch("/api/v1/users/" + id).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"username\":\"alice-new\",\"name\":\"Alicia\"}"))
+                        .content("""
+                                {
+                                  "username": "alice-new",
+                                  "name": "Alicia"
+                                }
+                                """))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.username").value("alice-new"))
                 .andExpect(jsonPath("$.name").value("Alicia"));
@@ -242,7 +294,12 @@ class UserV1ControllerTest {
     @Test
     void rejectsInvalidPatchRequestBeforeCallingUseCase() throws Exception {
         mvc.perform(patch("/api/v1/users/" + id).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"username\":null,\"name\":\"   \"}"))
+                        .content("""
+                                {
+                                  "username": null,
+                                  "name": "   "
+                                }
+                                """))
                 .andExpect(status().isBadRequest())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.status").value(400));
@@ -278,7 +335,13 @@ class UserV1ControllerTest {
     }
 
     private String registerJson(String username, String name) {
-        return "{\"username\":\"" + username + "\",\"name\":\"" + name
-                + "\",\"role\":\"USER\",\"password\":\"dummy-password\"}";
+        return """
+                {
+                  "username": "%s",
+                  "name": "%s",
+                  "role": "USER",
+                  "password": "dummy-password"
+                }
+                """.formatted(username, name);
     }
 }
