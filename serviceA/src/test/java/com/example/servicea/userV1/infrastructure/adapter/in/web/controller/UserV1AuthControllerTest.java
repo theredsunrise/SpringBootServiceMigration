@@ -5,10 +5,11 @@ import com.example.servicea.auth.application.command.UserV1LoginCommand;
 import com.example.servicea.auth.application.model.AuthenticatedUser;
 import com.example.servicea.auth.application.model.IssuedTokens;
 import com.example.servicea.auth.application.port.in.AuthenticationUseCases;
+import com.example.servicea.auth.application.port.out.JwtUtils;
 import com.example.servicea.auth.domain.Role;
+import com.example.servicea.auth.infrastructure.adapter.out.auth.JwtUtilsImpl;
 import com.example.servicea.auth.infrastructure.adapter.out.auth.SecurityConfig;
 import com.example.servicea.auth.infrastructure.adapter.out.auth.SecurityUtilsImpl;
-import com.example.servicea.auth.infrastructure.adapter.out.auth.model.JwtAuthAppProperties;
 import com.example.servicea.shared.infrastructure.adapter.in.web.exception.GlobalExceptionHandler;
 import com.example.servicea.shared.infrastructure.adapter.in.web.model.PageWrapper;
 import com.example.servicea.shared.util.UUIDv7Generator;
@@ -26,9 +27,8 @@ import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
-import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
-import org.springframework.security.oauth2.jwt.*;
-import org.springframework.test.context.ActiveProfiles;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.oauth2.jwt.JwtException;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 
@@ -42,14 +42,13 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
 @WebMvcTest(UserV1Controller.class)
-@ActiveProfiles("test")
 @Import({GlobalExceptionHandler.class, UserV1RestMapperImpl.class, CacheTestConfiguration.class,
-        SecurityConfig.class, SecurityUtilsImpl.class, JwtPropertiesConfiguration.class})
+        SecurityConfig.class, JwtUtilsImpl.class, SecurityUtilsImpl.class, JwtPropertiesConfiguration.class})
 class UserV1AuthControllerTest {
     @Autowired
     MockMvcTester mvc;
     @Autowired
-    JwtEncoder jwtEncoder;
+    JwtUtils jwtUtils;
     @Autowired
     @Qualifier("refreshDecoder")
     JwtDecoder refreshTokenDecoder;
@@ -70,8 +69,8 @@ class UserV1AuthControllerTest {
 
     @Test
     void registersUserAndReturnsJwtTokenPair() throws Exception {
-        String accessToken = jwtToken(JwtAuthAppProperties.TOKEN_TYPE_ACCESS);
-        String refreshToken = jwtToken(JwtAuthAppProperties.TOKEN_TYPE_REFRESH);
+        String accessToken = "test-access-token";
+        String refreshToken = "test-refresh-token";
         when(authenticationUseCases.register(
                 new UserV1RegisterCommand("alice", "Alice", Role.USER, "password")))
                 .thenReturn(new AuthenticatedUser(user, new IssuedTokens(accessToken, refreshToken)));
@@ -110,8 +109,8 @@ class UserV1AuthControllerTest {
 
     @Test
     void logsInAndReturnsJwtTokenPair() throws Exception {
-        String accessToken = jwtToken(JwtAuthAppProperties.TOKEN_TYPE_ACCESS);
-        String refreshToken = jwtToken(JwtAuthAppProperties.TOKEN_TYPE_REFRESH);
+        String accessToken = "test-access-token";
+        String refreshToken = "test-refresh-token";
         when(authenticationUseCases.login(new UserV1LoginCommand("alice", "password")))
                 .thenReturn(new AuthenticatedUser(user, new IssuedTokens(accessToken, refreshToken)));
 
@@ -145,9 +144,9 @@ class UserV1AuthControllerTest {
 
     @Test
     void refreshesTokensUsingRefreshJwtInRequestBody() throws Exception {
-        String refreshToken = jwtToken(JwtAuthAppProperties.TOKEN_TYPE_REFRESH);
-        String newAccessToken = jwtToken(JwtAuthAppProperties.TOKEN_TYPE_ACCESS);
-        String newRefreshToken = jwtToken(JwtAuthAppProperties.TOKEN_TYPE_REFRESH);
+        String refreshToken = "test-refresh-token";
+        String newAccessToken = "new-test-access-token";
+        String newRefreshToken = "new-test-refresh-token";
         when(authenticationUseCases.refreshTokens(new RefreshTokensCommand(refreshToken)))
                 .thenReturn(java.util.Optional.of(new IssuedTokens(newAccessToken, newRefreshToken)));
 
@@ -173,7 +172,7 @@ class UserV1AuthControllerTest {
     void acceptsAccessJwtAsBearerForProtectedEndpoint() throws Exception {
         when(userUseCases.list(any())).thenReturn(new PageWrapper<>(List.of(user),
                 new PageWrapper.PageInfo(0, 1, 20, 1)));
-        String accessToken = jwtToken(JwtAuthAppProperties.TOKEN_TYPE_ACCESS, Role.USER);
+        String accessToken = accessToken(Role.USER);
 
         assertThat(mvc.get().uri("/api/v1/users")
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken))
@@ -200,7 +199,7 @@ class UserV1AuthControllerTest {
 
     @Test
     void rejectsRefreshJwtWhenUsedAsBearerForProtectedEndpoint() throws Exception {
-        String refreshToken = jwtToken(JwtAuthAppProperties.TOKEN_TYPE_REFRESH, Role.USER);
+        String refreshToken = jwtUtils.generateRefreshToken(user, UUID.randomUUID());
 
         assertThat(mvc.get().uri("/api/v1/users")
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + refreshToken))
@@ -210,8 +209,8 @@ class UserV1AuthControllerTest {
 
     @Test
     void refreshDecoderAcceptsRefreshJwtAndRejectsAccessJwt() {
-        String refreshToken = jwtToken(JwtAuthAppProperties.TOKEN_TYPE_REFRESH, Role.USER);
-        String accessToken = jwtToken(JwtAuthAppProperties.TOKEN_TYPE_ACCESS, Role.USER);
+        String refreshToken = jwtUtils.generateRefreshToken(user, UUID.randomUUID());
+        String accessToken = accessToken(Role.USER);
 
         assertThat(refreshTokenDecoder.decode(refreshToken)).isNotNull();
         assertThrows(JwtException.class, () -> refreshTokenDecoder.decode(accessToken));
@@ -219,7 +218,7 @@ class UserV1AuthControllerTest {
 
     @Test
     void userRoleCannotDeleteUser() {
-        String userAccessToken = jwtToken(JwtAuthAppProperties.TOKEN_TYPE_ACCESS, Role.USER);
+        String userAccessToken = accessToken(Role.USER);
 
         assertThat(mvc.delete().uri("/api/v1/users/{id}", userId)
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + userAccessToken))
@@ -231,7 +230,7 @@ class UserV1AuthControllerTest {
     @Test
     void adminRoleCanDeleteUser() {
         when(userUseCases.delete(userId)).thenReturn(user);
-        String adminAccessToken = jwtToken(JwtAuthAppProperties.TOKEN_TYPE_ACCESS, Role.ADMIN);
+        String adminAccessToken = accessToken(Role.ADMIN);
 
         assertThat(mvc.delete().uri("/api/v1/users/{id}", userId)
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + adminAccessToken))
@@ -252,7 +251,7 @@ class UserV1AuthControllerTest {
     @Test
     void userRoleCanReadOwnResource() {
         when(userUseCases.get(userId)).thenReturn(user);
-        String userAccessToken = jwtToken(JwtAuthAppProperties.TOKEN_TYPE_ACCESS, Role.USER);
+        String userAccessToken = accessToken(Role.USER);
 
         assertThat(mvc.get().uri("/api/v1/users/{id}", userId)
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + userAccessToken))
@@ -273,7 +272,7 @@ class UserV1AuthControllerTest {
     @Test
     void userRoleCannotReadAnotherUsersResource() {
         UUID anotherUserId = UUIDv7Generator.randomUUID();
-        String userAccessToken = jwtToken(JwtAuthAppProperties.TOKEN_TYPE_ACCESS, Role.USER);
+        String userAccessToken = accessToken(Role.USER);
 
         assertThat(mvc.get().uri("/api/v1/users/{id}", anotherUserId)
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + userAccessToken))
@@ -282,24 +281,11 @@ class UserV1AuthControllerTest {
         verifyNoInteractions(userUseCases);
     }
 
-    private String jwtToken(String tokenType) {
-        return jwtToken(tokenType, Role.USER);
-    }
-
-    private String jwtToken(String tokenType, Role role) {
-        Instant now = Instant.now();
-        JwtClaimsSet claims = JwtClaimsSet.builder()
-                .issuer("UserV1AuthControllerTest")
-                .issuedAt(now)
-                .expiresAt(now.plusSeconds(300))
-                .subject(userId.toString())
-                .id(UUID.randomUUID().toString())
-                .claim("username", "alice")
-                .claim(JwtAuthAppProperties.CLAIM_ROLE, role.name())
-                .claim("token_type", tokenType)
-                .build();
-        JwsHeader header = JwsHeader.with(MacAlgorithm.HS256).build();
-        return jwtEncoder.encode(JwtEncoderParameters.from(header, claims))
-                .getTokenValue();
+    private String accessToken(Role role) {
+        UserV1 tokenUser = role == user.getRole()
+                ? user
+                : new UserV1(userId, user.getUsername(), user.getName(), role, user.getPassword(),
+                user.getCreatedAt(), user.getUpdatedAt());
+        return jwtUtils.generateAccessToken(tokenUser);
     }
 }
