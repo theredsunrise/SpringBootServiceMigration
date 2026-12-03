@@ -16,6 +16,8 @@ public interface UserV1PersistencePort {
 
     Optional<UserV1> findById(UUID id);
 
+    Optional<UserV1> findByUsername(String username);
+
     PageWrapper<UserV1> findAll(Pageable pageable);
 
     void delete(UserV1 user);

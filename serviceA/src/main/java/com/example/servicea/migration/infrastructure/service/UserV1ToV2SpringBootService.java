@@ -5,7 +5,8 @@ import com.example.servicea.migration.application.port.in.FeatureFlagsUseCases;
 import com.example.servicea.migration.domain.mapper.UserV1ToUserV2Mapper;
 import com.example.servicea.shared.infrastructure.adapter.in.web.model.PageWrapper;
 import com.example.servicea.userV1.application.command.UserV1PatchCommand;
-import com.example.servicea.userV1.application.command.UserV1WriteCommand;
+import com.example.servicea.userV1.application.command.UserV1RegisterCommand;
+import com.example.servicea.userV1.application.command.UserV1UpdateCommand;
 import com.example.servicea.userV1.application.port.in.UserV1UseCases;
 import com.example.servicea.userV1.domain.UserV1;
 import com.example.servicea.userV1.infrastructure.service.UserV1ServiceFactory;
@@ -39,7 +40,7 @@ public class UserV1ToV2SpringBootService implements UserV1UseCases {
 
     @Override
     @Transactional
-    public UserV1 create(UserV1WriteCommand command) {
+    public UserV1 create(UserV1RegisterCommand command) {
         assertUseV1();
         var user = userService.create(command);
         if (migrationService.getCurrent().getState().syncV2()) {
@@ -69,8 +70,14 @@ public class UserV1ToV2SpringBootService implements UserV1UseCases {
     }
 
     @Override
+    public UserV1 get(String username) {
+        assertUseV1();
+        return userService.get(username);
+    }
+
+    @Override
     @Transactional
-    public UserV1 update(UUID id, UserV1WriteCommand command) {
+    public UserV1 update(UUID id, UserV1UpdateCommand command) {
         assertUseV1();
         var user = userService.update(id, command);
         if (migrationService.getCurrent().getState().syncV2()) {

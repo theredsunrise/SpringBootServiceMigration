@@ -32,7 +32,7 @@ public class MigrationProcessService implements MigrationProcessUseCases {
         AtomicReference<UUID> toId = new AtomicReference<>(fromId);
 
         var usersV2 = users.stream().map(user -> {
-            toId.set(user.id());
+            toId.set(user.getId());
             return userMigrationMapper.from(user);
         }).toList();
         userV2Repository.saveAll(usersV2);

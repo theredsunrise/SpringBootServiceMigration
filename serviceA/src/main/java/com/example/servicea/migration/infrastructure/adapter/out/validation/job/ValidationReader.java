@@ -42,7 +42,7 @@ public class ValidationReader extends ItemStreamSupport implements ItemStreamRea
     @BeforeStep
     public void beforeStep(StepExecution stepExecution) {
         Thread current = Thread.currentThread();
-        log.info("**** Batch reader thread info: name='{}', isVirtual={}", current.getName(), current.isVirtual());
+        log.info("**** Batch reader thread info: name='{}', isVirtual={}.", current.getName(), current.isVirtual());
     }
 
     @Override
@@ -71,7 +71,7 @@ public class ValidationReader extends ItemStreamSupport implements ItemStreamRea
         }
 
         UserPair item = currentBatch.next();
-        this.lastKey = item.userV1().id();
+        this.lastKey = item.userV1().getId();
         return item;
     }
 

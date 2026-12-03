@@ -1,5 +1,6 @@
 package com.example.servicea.migration.domain.mapper;
 
+import com.example.servicea.auth.domain.Role;
 import com.example.servicea.userV1.domain.UserV1;
 import com.example.servicea.userV2.domain.UserV2;
 
@@ -7,7 +8,7 @@ public class UserV1ToUserV2Mapper {
 
     public UserV2 from(UserV1 user) {
 
-        var name = user.name().strip();
+        var name = user.getName().strip();
         var newName = name;
         var surname = "";
 
@@ -18,12 +19,12 @@ public class UserV1ToUserV2Mapper {
         }
 
         return new UserV2(
-                user.id(),
-                user.username(),
+                user.getId(),
+                user.getUsername(),
                 newName,
                 surname,
-                user.createdAt(),
-                user.updatedAt()
+                user.getCreatedAt(),
+                user.getUpdatedAt()
         );
     }
 
@@ -35,7 +36,9 @@ public class UserV1ToUserV2Mapper {
                 user.id(),
                 user.username(),
                 name + ' ' + surname,
-                user.createdAt(),
-                user.updatedAt());
+                Role.USER,
+                "", //test
+                user.getCreatedAt(),
+                user.getUpdatedAt());
     }
 }

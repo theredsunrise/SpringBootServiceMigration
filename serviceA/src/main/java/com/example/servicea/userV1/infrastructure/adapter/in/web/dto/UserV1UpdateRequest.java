@@ -10,7 +10,7 @@ import jakarta.validation.constraints.Size;
           "name": "Alice Smith"
         }
         """)
-public record UserV1WriteRequest(
+public record UserV1UpdateRequest(
         @Schema(description = "Unique, case-sensitive username.", example = "alice")
         @NotBlank @Size(max = 40) String username,
         @Schema(description = "User's display name.", example = "Alice Smith")

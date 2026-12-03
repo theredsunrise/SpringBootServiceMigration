@@ -1,5 +1,6 @@
 package com.example.servicea.userV1.infrastructure.adapter.out.persistence.entity;
 
+import com.example.servicea.auth.domain.Role;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -18,6 +19,9 @@ public class UserV1JpaEntity {
     private UUID id;
     private String username;
     private String name;
+    private String password;
+    @Enumerated(EnumType.STRING)
+    private Role role;
     @Column(name = "created_at")
     private Instant createdAt;
     @Column(name = "updated_at")

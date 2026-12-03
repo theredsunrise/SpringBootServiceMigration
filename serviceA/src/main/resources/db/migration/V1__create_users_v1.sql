@@ -1,8 +1,10 @@
 CREATE TABLE users_v1
 (
-    id         uuid         NOT NULL,
-    username   varchar(40)  NOT NULL,
-    name       varchar(100) NOT NULL,
+    id       uuid         NOT NULL,
+    username varchar(40)  NOT NULL,
+    name     varchar(100) NOT NULL,
+    role    varchar(40)   NOT NULL DEFAULT 'USER',
+    password varchar(255) NOT NULL,
     created_at timestamptz  NOT NULL,
     updated_at timestamptz  NOT NULL,
     version    bigint       NOT NULL DEFAULT 0,

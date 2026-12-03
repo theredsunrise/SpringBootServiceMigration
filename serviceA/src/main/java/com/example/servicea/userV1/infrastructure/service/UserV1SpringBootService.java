@@ -2,7 +2,8 @@ package com.example.servicea.userV1.infrastructure.service;
 
 import com.example.servicea.shared.infrastructure.adapter.in.web.model.PageWrapper;
 import com.example.servicea.userV1.application.command.UserV1PatchCommand;
-import com.example.servicea.userV1.application.command.UserV1WriteCommand;
+import com.example.servicea.userV1.application.command.UserV1RegisterCommand;
+import com.example.servicea.userV1.application.command.UserV1UpdateCommand;
 import com.example.servicea.userV1.application.port.in.UserV1UseCases;
 import com.example.servicea.userV1.domain.UserV1;
 import org.springframework.data.domain.Pageable;
@@ -21,7 +22,7 @@ public class UserV1SpringBootService implements UserV1UseCases {
 
     @Override
     @Transactional
-    public UserV1 create(UserV1WriteCommand command) {
+    public UserV1 create(UserV1RegisterCommand command) {
         return userService.create(command);
     }
 
@@ -43,8 +44,13 @@ public class UserV1SpringBootService implements UserV1UseCases {
     }
 
     @Override
+    public UserV1 get(String username) {
+        return userService.get(username);
+    }
+
+    @Override
     @Transactional
-    public UserV1 update(UUID id, UserV1WriteCommand command) {
+    public UserV1 update(UUID id, UserV1UpdateCommand command) {
         return userService.update(id, command);
     }
 

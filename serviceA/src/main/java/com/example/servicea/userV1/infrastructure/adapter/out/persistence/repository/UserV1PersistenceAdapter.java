@@ -35,14 +35,14 @@ public class UserV1PersistenceAdapter implements UserV1PersistencePort {
             var entity = mapper.toEntity(user);
             return mapper.toDomain(repository.saveAndFlush(entity));
         } catch (DataIntegrityViolationException ex) {
-            throw new UsernameConflictException(user.username());
+            throw new UsernameConflictException(user.getUsername());
         }
     }
 
     @Override
     public UserV1 save(UserV1 user) {
         try {
-            var entity = repository.findById(user.id()).map(current -> {
+            var entity = repository.findById(user.getId()).map(current -> {
                 mapper.updateEntity(user, current);
                 return current;
             }).orElseGet(() -> mapper.toEntity(user));
@@ -50,7 +50,7 @@ public class UserV1PersistenceAdapter implements UserV1PersistencePort {
             return mapper.toDomain(repository.saveAndFlush(entity));
         } catch (OptimisticLockingFailureException ex) {
             if (hasStaleStateCause(ex)) {
-                throw new UserV1ConflictException(user.id());
+                throw new UserV1ConflictException(user.getId());
             }
             throw ex;
         }
@@ -71,6 +71,11 @@ public class UserV1PersistenceAdapter implements UserV1PersistencePort {
     }
 
     @Override
+    public Optional<UserV1> findByUsername(String username) {
+        return repository.findByUsername(username).map(mapper::toDomain);
+    }
+
+    @Override
     public PageWrapper<UserV1> findAll(Pageable pageable) {
         return mapper.toDomain(repository.findAll(pageable));
     }
@@ -78,11 +83,11 @@ public class UserV1PersistenceAdapter implements UserV1PersistencePort {
     @Override
     public void delete(UserV1 user) {
         try {
-            repository.deleteById(user.id());
+            repository.deleteById(user.getId());
             repository.flush();
         } catch (OptimisticLockingFailureException ex) {
             if (hasStaleStateCause(ex)) {
-                throw new UserV1ConflictException(user.id());
+                throw new UserV1ConflictException(user.getId());
             }
             throw ex;
         }

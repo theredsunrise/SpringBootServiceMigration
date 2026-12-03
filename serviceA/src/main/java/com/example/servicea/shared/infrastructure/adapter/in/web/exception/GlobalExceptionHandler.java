@@ -1,19 +1,45 @@
 package com.example.servicea.shared.infrastructure.adapter.in.web.exception;
 
+import com.example.servicea.auth.application.exception.CustomAuthenticationException;
+import com.example.servicea.auth.application.exception.TooManyLoginsException;
 import com.example.servicea.migration.application.exception.*;
 import com.example.servicea.shared.exception.*;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import java.util.stream.Collectors;
+import org.springframework.security.access.AccessDeniedException;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+
+    @ExceptionHandler({BadCredentialsException.class, CustomAuthenticationException.class})
+    public ProblemDetail handleBadCredentialsException(RuntimeException exception) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, exception.getMessage());
+        problem.setTitle("Authentication failed");
+        return problem;
+    }
+
+    @ExceptionHandler(AccessDeniedException.class)
+    public ProblemDetail handleAccessDeniedException(AccessDeniedException exception) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, exception.getMessage());
+        problem.setTitle("Access denied");
+        return problem;
+    }
+
+    @ExceptionHandler(TooManyLoginsException.class)
+    ProblemDetail handleTooManyLoginsException(TooManyLoginsException exception) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, exception.getMessage());
+        problem.setTitle("Too many logins");
+        return problem;
+    }
+
     @ExceptionHandler(ControllerDisabledException.class)
     ProblemDetail controllerDisabled(ControllerDisabledException exception) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE, exception.getMessage());

@@ -44,7 +44,7 @@ public class DefaultValidationJobLauncher implements ValidationJobLauncher {
         return Utils.sync(lock, () -> {
             UUID lockId = UUID.randomUUID();
             if (!writer.lock(lockId)) {
-                log.info("**** Writer lock locked");
+                log.info("**** Writer lock locked.");
                 return getValidationJobAttributes()
                         .orElseThrow(ValidationJobStatusUnknownException::new);
             }
@@ -52,12 +52,12 @@ public class DefaultValidationJobLauncher implements ValidationJobLauncher {
             try {
                 var lastExecution = getLastJobExecution();
                 if (lastExecution.filter(this::isRunning).isPresent()) {
-                    log.info("**** Getting info from running job instance!");
+                    log.info("**** Getting info from running job instance.");
                     return validationJobAttrsMapper.fromJobExecution(lastExecution.get());
                 }
 
                 writer.clearValidationStatuses();
-                log.info("**** Starting new job instance!");
+                log.info("**** Starting new job instance.");
                 return validationJobAttrsMapper.fromJobExecution(jobOperator.startNextInstance(validationJob));
             } finally {
                 writer.unlock(lockId);

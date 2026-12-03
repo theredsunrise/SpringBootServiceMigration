@@ -2,7 +2,9 @@ package com.example.servicea.performance;
 
 import com.example.servicea.migration.domain.entity.MigrationState;
 import com.example.servicea.migration.infrastructure.adapter.in.web.dto.MigrationStateRequest;
-import com.example.servicea.userV1.infrastructure.adapter.in.web.dto.UserV1WriteRequest;
+import com.example.servicea.auth.domain.Role;
+import com.example.servicea.userV1.infrastructure.adapter.in.web.dto.UserV1RegisterRequest;
+import com.example.servicea.userV1.infrastructure.adapter.in.web.dto.UserV1UpdateRequest;
 import io.gatling.javaapi.core.ChainBuilder;
 import io.gatling.javaapi.core.ScenarioBuilder;
 import io.gatling.javaapi.core.Simulation;
@@ -48,11 +50,13 @@ public class UserV1MigrationSimulation extends Simulation {
                 })
                         .exec(http("create-user")
                                 .post("/api/v1/users")
-                                .body(StringBody(session -> toJson(new UserV1WriteRequest(
+                                .body(StringBody(session -> toJson(new UserV1RegisterRequest(
                                         session.getString("username"),
-                                        "User " + session.getInt("createdCount")))))
+                                        "User " + session.getInt("createdCount"),
+                                        Role.USER,
+                                        "dummy-password"))))
                                 .asJson()
-                                .check(status().is(201), jsonPath("$.id").saveAs("createdId")))
+                                .check(status().is(201), jsonPath("$.user.id").saveAs("createdId")))
                         .exec(exitHereIfFailed())
                         .exec(session -> {
                             List<String> users = new ArrayList<>(session.getList("users"));
@@ -76,7 +80,7 @@ public class UserV1MigrationSimulation extends Simulation {
                     })
                             .exec(http("update-user-from-last")
                                     .put("/api/v1/users/#{updateId}")
-                                    .body(StringBody(session -> toJson(new UserV1WriteRequest(
+                                    .body(StringBody(session -> toJson(new UserV1UpdateRequest(
                                             session.getString("updateUsername"),
                                             "Updated " + session.getString("updateUsername")))))
                                     .asJson()

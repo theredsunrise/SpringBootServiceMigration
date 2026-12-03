@@ -74,7 +74,7 @@ public class MigrationController {
             description = "Starts a new validation job if none is running; otherwise returns the current execution status.")
     public ValidationJobAttributes startValidationJob() {
         var result = process.startValidationJob();
-        log.info("**** EXIT");
+        log.info("**** EXIT.");
         return result;
     }
 }

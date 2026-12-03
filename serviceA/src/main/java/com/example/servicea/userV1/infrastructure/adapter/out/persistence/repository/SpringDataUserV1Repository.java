@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 public interface SpringDataUserV1Repository extends JpaRepository<UserV1JpaEntity, UUID> {
@@ -21,4 +22,6 @@ public interface SpringDataUserV1Repository extends JpaRepository<UserV1JpaEntit
             FOR UPDATE OF v1 SKIP LOCKED
             """, nativeQuery = true)
     List<UserV1JpaEntity> findNotMigratedUsers(@Param("limit") int limit);
+
+    Optional<UserV1JpaEntity> findByUsername(String username);
 }

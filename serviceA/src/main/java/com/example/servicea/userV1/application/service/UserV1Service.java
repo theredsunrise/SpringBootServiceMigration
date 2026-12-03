@@ -1,10 +1,12 @@
 package com.example.servicea.userV1.application.service;
 
+import com.example.servicea.auth.application.port.out.SecurityUtils;
 import com.example.servicea.shared.exception.UserV1NotFoundException;
 import com.example.servicea.shared.exception.UsernameConflictException;
 import com.example.servicea.shared.infrastructure.adapter.in.web.model.PageWrapper;
 import com.example.servicea.userV1.application.command.UserV1PatchCommand;
-import com.example.servicea.userV1.application.command.UserV1WriteCommand;
+import com.example.servicea.userV1.application.command.UserV1RegisterCommand;
+import com.example.servicea.userV1.application.command.UserV1UpdateCommand;
 import com.example.servicea.userV1.application.port.in.UserV1UseCases;
 import com.example.servicea.userV1.application.port.out.UserV1PersistencePort;
 import com.example.servicea.userV1.domain.UserV1;
@@ -15,12 +17,19 @@ import java.util.UUID;
 
 @RequiredArgsConstructor
 public class UserV1Service implements UserV1UseCases {
+
+    private final SecurityUtils securityUtils;
     private final UserV1PersistencePort users;
 
     @Override
-    public UserV1 create(UserV1WriteCommand command) {
+    public UserV1 create(UserV1RegisterCommand command) {
         ensureUsernameAvailable(command.username());
-        return users.create(UserV1.create(command.username(), command.name()));
+        return users.create(UserV1.create(
+                command.username(),
+                command.name(),
+                command.role(),
+                securityUtils.hashPassword(command.password())
+        ));
     }
 
     @Override
@@ -34,23 +43,28 @@ public class UserV1Service implements UserV1UseCases {
     }
 
     @Override
+    public UserV1 get(String username) {
+        return users.findByUsername(username).orElseThrow((() -> new UserV1NotFoundException(username)));
+    }
+
+    @Override
     public PageWrapper<UserV1> list(Pageable pageable) {
         return users.findAll(pageable);
     }
 
     @Override
-    public UserV1 update(UUID id, UserV1WriteCommand command) {
+    public UserV1 update(UUID id, UserV1UpdateCommand command) {
         UserV1 current = get(id);
-        ensureUsernameAvailableIfChanged(current.username(), command.username());
+        ensureUsernameAvailableIfChanged(current.getUsername(), command.username());
         return users.save(current.change(command.username(), command.name()));
     }
 
     @Override
     public UserV1 patch(UUID id, UserV1PatchCommand command) {
         UserV1 current = get(id);
-        String nextUsername = command.username() == null ? current.username() : command.username();
-        String nextName = command.name() == null ? current.name() : command.name();
-        ensureUsernameAvailableIfChanged(current.username(), nextUsername);
+        String nextUsername = command.username() == null ? current.getUsername() : command.username();
+        String nextName = command.name() == null ? current.getName() : command.name();
+        ensureUsernameAvailableIfChanged(current.getUsername(), nextUsername);
         return users.save(current.change(nextUsername, nextName));
     }
 
