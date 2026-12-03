@@ -1,4 +1,4 @@
-package com.example.servicea.userV1;
+package com.example.servicea.userV1.infrastructure.adapter.out.persistence.adapter;
 
 import com.example.servicea.shared.exception.UserV1ConflictException;
 import com.example.servicea.shared.util.UUIDv7Generator;
