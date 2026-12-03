@@ -11,10 +11,7 @@ import tools.jackson.databind.ObjectMapper;
 
 import java.time.Duration;
 import java.time.Instant;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Set;
-import java.util.UUID;
+import java.util.*;
 import java.util.concurrent.TimeUnit;
 
 @Repository
@@ -97,6 +94,15 @@ public class RefreshTokenPersistenceAdapter implements RefreshTokenPersistencePo
         String serialized = serialize(refreshToken);
         redisTemplate.opsForValue().set(tokenKey, serialized, duration);
         return refreshToken;
+    }
+
+    @Override
+    public Optional<RefreshToken> delete(RefreshToken refreshToken) {
+        if (refreshToken == null) {
+            return Optional.empty();
+        }
+        String tokenKey = tokenKey(refreshToken.userId(), refreshToken.id().toString());
+        return Optional.ofNullable(redisTemplate.opsForValue().getAndDelete(tokenKey)).map(this::deserialize);
     }
 
     private String indexKey(UUID userId) {

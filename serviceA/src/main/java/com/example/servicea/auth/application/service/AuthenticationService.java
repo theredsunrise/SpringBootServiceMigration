@@ -91,7 +91,8 @@ public class AuthenticationService implements AuthenticationUseCases {
                         CustomAuthenticationException::invalidRefreshToken
                 );
         var userId = refreshToken.userId();
-        refreshTokenRepository.update(refreshToken.changeRevoked(true));
+        refreshTokenRepository.delete(refreshToken);
+        //refreshTokenRepository.update(refreshToken.changeRevoked(true));
 
         try {
             var user = userV1UseCases.get(userId);
